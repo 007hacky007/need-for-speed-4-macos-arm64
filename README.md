@@ -201,6 +201,10 @@ A complete two-lap race, another race in the same session, career purchase/save/
 
 The community profiles are asset overlays, not a port of the Windows Mixer or IPLounge client. Original track names and unlock requirements can remain visible for replacement tracks. Preparation validates every profile, but every car/track combination has not been playtested. Network multiplayer, IPLounge, steering wheels and gamepads are not verified. This renderer does not implement the Windows Vulkan driver's widescreen FOV changes, MSAA/anisotropic-filtering controls or uncapped-FPS patches.
 
+## How it was made
+
+The recompilation was done by an AI coding agent under my direction. It adapted the x86-to-C recompiler to this game, wrote the Mac runtime (Metal graphics, sound, input) and the Builder, and checked the result with scripted test runs. The plans it worked from are in [`docs/superpowers`](docs/superpowers).
+
 ## Legal and notices
 
 The repository contains build tools, the native compatibility layer, launcher, shaders, synthetic tests and third-party notices. EA-derived generated files and assets belong only in ignored local build output. The third-party notices in this repository document upstream provenance and reuse terms. The inherited NFSU2Recomp portions permit personal local use and modification; redistribution requires the copyright holder's permission under the retained license. No game or app download is supplied by this repository.
