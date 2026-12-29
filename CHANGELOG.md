@@ -2,6 +2,11 @@
 
 What each version of NFSIV Builder brings. The newest version is first.
 
+## 1.2.0 - 2026-12-29
+
+### Added
+- Game controllers work, with analog steering, gas and brake. Connect the controller before you start the game. The left stick steers, the triggers are gas and brake, and Start pauses. You can change the buttons and the dead zones in the game under Options > Controllers. The menus still need the mouse.
+
 ## 1.1.0 - 2026-11-01
 
 ### Added
