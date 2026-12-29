@@ -1,5 +1,6 @@
 /* Optional local FIFO for repeatable input tests, never opened by default. */
 #include "input.h"
+#include "gamepad.h"
 #include "runtime.h"
 #include <sys/stat.h>
 #include <fcntl.h>
@@ -29,6 +30,12 @@ static void command(const char *s){
   for(unsigned i=0;i<count;i++)fprintf(stderr,"guest [%08x] = %08x\n",address+4*i,*(volatile uint32_t*)(g_mem+address+4*i));
  }
  else if(sscanf(s,"key %d %d %d %c",&a,&b,&c,&extra)==3 && a>0&&a<256&&b>=0&&b<256&&(c==0||c==1))input_key(a,b,c);
+ else if(!strncmp(s,"pad ",4)){
+  Gamepad pad;
+  if(!strcmp(s,"pad off"))gamepad_test(NULL);
+  else if(sscanf(s,"pad %f %f %f %f %f %f %x %c",&pad.lx,&pad.ly,&pad.rx,&pad.ry,&pad.lt,&pad.rt,&pad.buttons,&extra)==7)gamepad_test(&pad);
+  else fprintf(stderr,"invalid input control command\n");
+ }
  else if(sscanf(s,"text %d %c",&a,&extra)==1&&a>0&&a<65536)input_text(a);
  else if(sscanf(s,"mouse %d %d %d %d %d %c",&a,&b,&c,&d,&e,&extra)==5&&c>=-1&&c<4&&(d==0||d==1))input_mouse(a,b,c,d,e);
  else fprintf(stderr,"invalid input control command\n");

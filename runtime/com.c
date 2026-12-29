@@ -1,6 +1,7 @@
-/* Guest COM layouts for DirectInput 5, using native keyboard and mouse state. */
+/* Guest COM layouts for DirectInput 5, using native keyboard, mouse and controller state. */
 #include "runtime.h"
 #include "input.h"
+#include "gamepad.h"
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -38,16 +39,24 @@ static void guid(uint32_t p,uint32_t first){
     memcpy(g_mem+p+8,tail,8);
 }
 
+/* Joystick with the traditional subtype: the game has a layout for each subtype
+   and this one uses both directions of an axis for gas and brake. */
+static const struct { uint32_t guid, type; const char *product, *name; } devices[]={
+    {0},{0x6f1d2b61,3,"Keyboard","Native Keyboard"},{0x6f1d2b60,2,"Mouse","Native Mouse"},
+    {0x6f1d2b80,0x204,"Game Controller","Game Controller"}};
+static void device_info(uint32_t p,unsigned kind){
+    guid(p+4,devices[kind].guid);guid(p+20,devices[kind].guid);
+    MR32(p+36)=devices[kind].type;
+    strcpy((char *)g_mem+p+40,devices[kind].product);strcpy((char *)g_mem+p+300,devices[kind].name);
+}
+
 static uint32_t enumerate_devices(CPU *c,unsigned type,uint32_t fn,uint32_t context){
     uint32_t p=win32_alloc(580,1);
-    for(unsigned kind=1;kind<=2;kind++){
-        unsigned devtype=kind==1?3:2;
-        if(type && type!=devtype)continue;
+    for(unsigned kind=1;kind<=3;kind++){
+        if(type && type!=(devices[kind].type&255))continue;
+        if(kind==3 && !gamepad_wait())continue;
         memset(g_mem+p,0,580);MR32(p)=580;
-        guid(p+4,kind==1?0x6f1d2b61:0x6f1d2b60);guid(p+20,kind==1?0x6f1d2b61:0x6f1d2b60);
-        MR32(p+36)=devtype;
-        strcpy((char *)g_mem+p+40,kind==1?"Keyboard":"Mouse");
-        strcpy((char *)g_mem+p+300,kind==1?"Native Keyboard":"Native Mouse");
+        device_info(p,kind);
         uint32_t args[]={p,context};
         if(!call_guest(c,fn,2,args))break;
     }
@@ -57,6 +66,15 @@ static uint32_t enumerate_devices(CPU *c,unsigned type,uint32_t fn,uint32_t cont
 static int object_info(uint32_t p,unsigned kind,unsigned object,unsigned how){
     uint32_t size=*(uint32_t *)guest_ptr(p,4),offset,index,type,first;
     if(size!=292 && size!=316)return 0x80070057;
+    if(kind==3){
+        char name[32];
+        if(how!=1)return 0x80004001;
+        if(!joystick_object(object,&type,&index,&first,name,sizeof name))return 0x80070002;
+        memset(guest_ptr(p,size),0,size);MR32(p)=size;
+        guid(p+4,first);MR16(p+8)=0xc9f3;
+        MR32(p+20)=object;MR32(p+24)=type|(index<<8);strcpy((char *)g_mem+p+32,name);
+        return 0;
+    }
     if(how==1){
         offset=object;
         if(kind==1){if(offset>=256)return 0x80070002;index=offset;type=0x0c;}
@@ -107,7 +125,7 @@ void com_call(CPU *c,uint32_t thunk){
     else if(family==1){
         if(slot==3){
             nargs=4;uint32_t first=*(uint32_t *)guest_ptr(A(c,1),16),out=A(c,2);
-            unsigned device=first==0x6f1d2b61?1:first==0x6f1d2b60?2:0;
+            unsigned device=first==0x6f1d2b61?1:first==0x6f1d2b60?2:first==0x6f1d2b80?3:0;
             if(device)*(uint32_t *)guest_ptr(out,4)=com_object(2,device);
             else{*(uint32_t *)guest_ptr(out,4)=0;r=0x80070002;}
         }
@@ -117,15 +135,18 @@ void com_call(CPU *c,uint32_t thunk){
         else runtime_fail(c,"DirectInput method",thunk);
     }
     else if(family==2){
+        /* The kind comes from game memory and indexes a host table. */
+        if(kind<1||kind>=sizeof devices/sizeof *devices)runtime_fail(c,"DirectInput device kind",thunk);
         if(slot==3){
             nargs=2;uint32_t p=A(c,1),size=*(uint32_t *)guest_ptr(p,4);
             if(size<24||size>44)r=0x80070057;
-            else{memset(guest_ptr(p,size),0,size);MR32(p)=size;MR32(p+4)=1;MR32(p+8)=kind==1?3:2;MR32(p+12)=kind==1?0:3;MR32(p+16)=kind==1?256:4;}
+            else{memset(guest_ptr(p,size),0,size);MR32(p)=size;MR32(p+4)=1;MR32(p+8)=devices[kind].type;MR32(p+12)=kind==1?0:kind==2?3:JOY_AXES;MR32(p+16)=kind==1?256:kind==2?4:JOY_BUTTONS;if(kind==3)MR32(p+20)=1;}
         }
         else if(slot==5||slot==6){
             nargs=3;uint32_t prop=A(c,1),p=A(c,2);
-            if(prop!=1&&prop!=2)r=0x80004001;
+            if(prop!=1&&prop!=2&&!(kind==3&&(prop==5||prop==6)))r=0x80004001;
             else if(!mem_valid(p,20)||MR32(p)!=20||MR32(p+4)!=16)r=0x80070057;
+            else if(prop>2)r=MR32(p+12)<2&&joystick_property(prop,MR32(p+12)==1,MR32(p+8),&MR32(p+16),slot==6)?0:0x80070057;
             else if(slot==5)MR32(p+16)=prop==1?MR32(self+16):1;
             else if(prop==1)MR32(self+16)=MR32(p+16)>1024?1024:MR32(p+16);
             else if(MR32(p+16)!=1)r=0x80004001;
@@ -137,6 +158,7 @@ void com_call(CPU *c,uint32_t thunk){
             if(!MR32(self+12))r=0x8007000c;
             else if(kind==1&&size==256)input_keyboard_state(out);
             else if(kind==2&&(size==16||size==20))input_mouse_state(out,size);
+            else if(kind==3&&size==80)joystick_state(out);
             else r=0x80070057;
         }
         else if(slot==10){
@@ -157,7 +179,7 @@ void com_call(CPU *c,uint32_t thunk){
         else if(slot==12){nargs=2;MR32(self+24)=A(c,1);input_set_event((int)kind,A(c,1));}
         else if(slot==13){nargs=3;}
         else if(slot==14){nargs=4;r=(uint32_t)object_info(A(c,1),kind,A(c,2),A(c,3));}
-        else if(slot==15){nargs=2;uint32_t p=A(c,1),size=*(uint32_t *)guest_ptr(p,4);if(size<560||size>580)r=0x80070057;else{memset(guest_ptr(p,size),0,size);MR32(p)=size;guid(p+4,kind==1?0x6f1d2b61:0x6f1d2b60);guid(p+20,kind==1?0x6f1d2b61:0x6f1d2b60);MR32(p+36)=kind==1?3:2;strcpy((char *)g_mem+p+40,kind==1?"Keyboard":"Mouse");strcpy((char *)g_mem+p+300,kind==1?"Native Keyboard":"Native Mouse");}}
+        else if(slot==15){nargs=2;uint32_t p=A(c,1),size=*(uint32_t *)guest_ptr(p,4);if(size<560||size>580)r=0x80070057;else{memset(guest_ptr(p,size),0,size);MR32(p)=size;device_info(p,kind);}}
         else if(slot==25)r=0;
         else runtime_fail(c,"DirectInput device method",thunk);
     }

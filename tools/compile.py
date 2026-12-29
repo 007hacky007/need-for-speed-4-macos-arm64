@@ -55,5 +55,5 @@ subprocess.run(['clang', '-arch', 'arm64', '-mmacosx-version-min=11.0', '-Wl,-de
                 '-o', 'out/nfsiv', *map(str, objects), '-lm', '-lz',
                 '-L' + str(MOLTENVK / 'dynamic/dylib/macOS'), '-lMoltenVK',
                 '-Wl,-rpath,@executable_path/../Frameworks', '-framework', 'Cocoa', '-framework', 'Metal', '-framework', 'QuartzCore',
-                '-framework', 'AudioToolbox', '-framework', 'AudioUnit', '-framework', 'CoreAudio'], check=True)
+                '-framework', 'AudioToolbox', '-framework', 'AudioUnit', '-framework', 'CoreAudio', '-framework', 'GameController'], check=True)
 print('Built out/nfsiv (ARM64)')

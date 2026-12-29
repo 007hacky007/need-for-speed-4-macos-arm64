@@ -11,6 +11,8 @@ static uint8_t keys[256],vkeys[256],buttons[8];
 static uint8_t key_vks[256];
 static int mouse_x,mouse_y,delta_x,delta_y,delta_z;
 static int swapped;
+static int focused=1;
+int input_focused(void){pthread_mutex_lock(&lock);int value=focused;pthread_mutex_unlock(&lock);return value;}
 int input_swap_buttons(int value){pthread_mutex_lock(&lock);int old=swapped;swapped=!!value;pthread_mutex_unlock(&lock);return old;}
 static struct { InputEvent queue[1024]; unsigned head,count; uint32_t notification; } queues[2];
 static uint32_t sequence;
@@ -57,6 +59,7 @@ void input_paste(const uint8_t *text,unsigned count){
 }
 void input_focus(int active){
     pthread_mutex_lock(&lock);
+    focused=active;
     if(!active){
         paste_count=paste_position=0;
         for(unsigned scan=0;scan<256;scan++)if(keys[scan]){

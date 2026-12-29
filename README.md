@@ -13,7 +13,7 @@ Play **Need for Speed: High Stakes / Road Challenge (1999)** natively on your Ap
 - Race resolutions from 640x480 to 4096x3072. Menus keep their original 640x480 artwork, and fullscreen keeps the 4:3 picture with borders where needed.
 - Vulkan graphics (through a bundled MoltenVK) or a native Metal renderer, your choice.
 - Borderless fullscreen, switchable while you play with F11 or the game's macOS View menu.
-- The original keyboard and mouse controls.
+- The original keyboard and mouse controls, and game controllers with analog steering, gas and brake.
 - A launcher before each game that remembers your resolution, renderer, fullscreen, audio, movie and optional fix choices.
 - Optional SilentPatch input fixes and a projected-headlight depth correction, each switchable in the launcher.
 - Optional community content: 70 cars, 30 replacement tracks and pursuit traffic from the High Stakes Expansion Pack. You choose one content profile per launch, and each profile has its own saves.
@@ -71,6 +71,21 @@ Open NFSIV.app. The launcher appears first. Choose the renderer (Vulkan or Metal
 While the game is in front it takes the mouse, as it does on Windows, so the game cursor reaches every edge of the picture. In a window this starts when the pointer first moves over the picture. Press Cmd+Tab to switch to another app and get the Mac pointer back.
 
 You can move the app to another folder; it carries the complete game and the bundled engine and Vulkan runtime use relative paths. Everything in your game copy goes in, including the Windows-only extras such as the installer, DirectX and the 3dfx drivers, with VEG's files on top. Only Finder's `.DS_Store` files, symbolic links and macOS code (apps and other bundles, scripts, libraries and Mac programs, whatever their names) stay out: the game is Windows files only, so a Mac program hidden in a downloaded copy never ends up inside the signed app, and the build log names each one it leaves out. No file from your copy can be run from the app (their execute permission is removed; the game only reads them). The files copied from your copy keep their download quarantine, and the files extracted from a disc image get the image's; only what the build makes loses it. Use **Open Saves** and **Open Logs** in the launcher to find your files. If the game has a graphics problem, try Metal in the launcher to compare it with Vulkan.
+
+#### Game controllers
+
+Connect the controller before you start the game, because the game looks for it only once. The first time, it switches the controls to this layout:
+
+| Control | Action |
+| --- | --- |
+| Left stick | Steer |
+| Right trigger, left trigger | Gas, brake and reverse |
+| A, Y, X, B | Handbrake, camera, horn, lights |
+| Right and left shoulder | Shift up and down |
+| Back, right stick click | Reset the car, spike strip |
+| Start | Pause (Escape) |
+
+Button names are the Xbox ones; other controllers use the button in the same place. You can change everything except Start in the game under Options > Controllers, including the dead zones. The menus still need the mouse. Starting the game without the controller switches the controls back to the keyboard.
 
 ### Updating
 
@@ -199,7 +214,7 @@ This is a binary-derived port, not a source-level rewrite of the game. Private b
 
 A complete two-lap race, another race in the same session, career purchase/save/reload, pursuit and split-screen have been exercised.
 
-The community profiles are asset overlays, not a port of the Windows Mixer or IPLounge client. Original track names and unlock requirements can remain visible for replacement tracks. Preparation validates every profile, but every car/track combination has not been playtested. Network multiplayer, IPLounge, steering wheels and gamepads are not verified. This renderer does not implement the Windows Vulkan driver's widescreen FOV changes, MSAA/anisotropic-filtering controls or uncapped-FPS patches.
+The community profiles are asset overlays, not a port of the Windows Mixer or IPLounge client. Original track names and unlock requirements can remain visible for replacement tracks. Preparation validates every profile, but every car/track combination has not been playtested. Network multiplayer, IPLounge, steering wheels and force feedback are not verified. Controllers were tested with simulated input, not with every model. This renderer does not implement the Windows Vulkan driver's widescreen FOV changes, MSAA/anisotropic-filtering controls or uncapped-FPS patches.
 
 ## How it was made
 

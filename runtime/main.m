@@ -99,7 +99,8 @@ int main(int argc, char **argv){
         [NSApplication sharedApplication];
         [NSApp setActivationPolicy:NSApplicationActivationPolicyRegular];
         void control_init(void);void control_pump(void);control_init();
-        [NSTimer scheduledTimerWithTimeInterval:0.01 repeats:YES block:^(NSTimer *timer){(void)timer;control_pump();void audio_capture_pump(void);audio_capture_pump();}];
+        void gamepad_init(void);void gamepad_pump(void);gamepad_init();
+        [NSTimer scheduledTimerWithTimeInterval:0.01 repeats:YES block:^(NSTimer *timer){(void)timer;control_pump();gamepad_pump();void audio_capture_pump(void);audio_capture_pump();}];
         signal(SIGALRM,deadline);
         const char *limit=getenv("NFSIV_TIMEOUT");
         alarm(limit ? (unsigned)strtoul(limit,NULL,10) : 0);
